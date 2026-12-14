@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IPL 2027 Mock Auction</title>
+<style>
+:root{--bg:#08111f;--panel:#111e31;--panel2:#172740;--line:#2b3d58;--text:#f4f7fb;--muted:#a8b7ca;--gold:#ffc857;--green:#55d6a2;--red:#ff7777;--blue:#7eb6ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#142c4c 0,#08111f 48%);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1180px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.brand{font-weight:900;font-size:clamp(22px,4vw,34px);letter-spacing:.02em}.brand span{color:var(--gold)}.tag{color:var(--muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.card{background:linear-gradient(150deg,#14243a,#0e1a2b);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 12px 32px #0003;margin-bottom:16px}
+h2,h3{margin:0 0 12px}h2{font-size:20px}h3{font-size:16px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
+input,select,button{font:inherit;border-radius:10px;padding:11px 13px;border:1px solid var(--line);background:#0a1525;color:var(--text);min-width:0}
+input{width:100%}button{cursor:pointer;background:#24466f;border-color:#41658f;font-weight:700}button:hover{filter:brightness(1.13)}button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:linear-gradient(100deg,#e7a72d,#ffd36c);color:#1a2432;border:0}.danger{background:#562b38;border-color:#854153}.success{background:#174d43;border-color:#277b67}.ghost{background:transparent}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.hidden{display:none!important}.team{border:1px solid var(--line);background:#101d30;border-radius:14px;padding:13px;display:flex;justify-content:space-between;gap:8px;align-items:center}.team strong{display:block}.team small{color:var(--muted)}.team button{padding:8px 10px}.team.taken{opacity:.52}
+.pill{display:inline-block;padding:4px 9px;border-radius:99px;background:#203854;color:#bcd9ff;font-size:11px;font-weight:800}.pill.green{background:#164b3e;color:#a8f2d7}.pill.red{background:#522b37;color:#ffc0c0}
+.stat{background:#0b1728;border:1px solid var(--line);border-radius:13px;padding:13px}.stat b{display:block;font-size:21px;color:var(--gold)}.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.player{font-size:clamp(24px,5vw,40px);font-weight:900;line-height:1.1;margin:8px 0}.price{font-size:clamp(28px,6vw,48px);font-weight:900;color:var(--gold)}.teams-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:11px;text-transform:uppercase}
+.notice{padding:12px;border-radius:12px;background:#142d48;border:1px solid #2c527a;color:#c9e3ff;margin:10px 0}.error{color:#ffaaaa}.good{color:#9ef0ce}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#f4f7fb;color:#102035;padding:12px 18px;border-radius:12px;box-shadow:0 8px 30px #0006;display:none;z-index:10;font-weight:700}
+@media(max-width:600px){.wrap{padding:13px}.card{padding:14px}.top{align-items:flex-start}.row>*{flex-basis:100%}}
+</style>
+</head>
+<body><div class="wrap">
+<header class="top"><div><div class="tag">The cricket boardroom</div><div class="brand">IPL <span>2027</span> MOCK AUCTION</div></div><div class="row" style="flex:0 1 auto"><span id="connection" class="pill red">Not connected</span><span id="roomBadge" class="pill hidden"></span></div></header>
+
+<section id="setup" class="card">
+<h2>Enter the auction room</h2><p class="muted">Create a private room as host, or join your friend's room with its code.</p>
+<div class="grid">
+<div><h3>Create room (host)</h3><label class="small">Your display name</label><input id="hostName" placeholder="e.g. Darshan" maxlength="24"><button class="primary" style="width:100%;margin-top:10px" id="createBtn">Create new room</button></div>
+<div><h3>Join room</h3><label class="small">Your display name</label><input id="joinName" placeholder="Your name" maxlength="24" style="margin-bottom:8px"><label class="small">Room code</label><input id="joinCode" placeholder="6-character code" maxlength="6"><button style="width:100%;margin-top:10px" id="joinBtn">Join room</button></div>
+</div>
+<div class="notice small">This is a private friends-only mock auction. No real money or payments are involved. A Firebase project is required for live multi-device rooms; setup steps are in README.</div>
+</section>
+
+<section id="lobby" class="hidden">
+<div class="card"><div class="row"><div><span class="tag">Room code</span><div class="player" id="roomCodeText" style="font-size:32px;letter-spacing:.12em"></div><div class="small">Share the invitation link and code with your friends.</div></div><div><button id="copyInvite" class="primary">Copy invite link</button><div id="hostLabel" class="small" style="margin-top:8px"></div></div></div></div>
+<div class="card"><h2>Choose your franchise</h2><p class="muted">Each franchise can be selected by only one participant. First come, first served.</p><div id="teams" class="teams-list"></div></div>
+<div class="card"><h2>Room participants <span class="pill" id="playerCount">0 / 10</span></h2><div id="participants" class="grid"></div><div class="row" style="margin-top:14px"><button id="startBtn" class="primary" disabled>Start auction (host only)</button><span class="small" id="startHint">All 10 participants should join and select a team before starting.</span></div></div>
+</section>
+
+<section id="auction" class="hidden">
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+<div class="stat"><span>Current room</span><b id="auctionRoom">—</b></div><div class="stat"><span>Players sold</span><b id="soldCount">0</b></div><div class="stat"><span>Unsold</span><b id="unsoldCount">0</b></div><div class="stat"><span>Remaining player slots</span><b id="slotsLeft">66</b></div>
+</div>
+<div class="card" style="margin-top:16px">
+<div class="row"><div><span class="pill" id="playerSet">PLAYER UP FOR BIDDING</span><div class="player" id="currentPlayer">Waiting for host…</div><div class="muted" id="playerMeta">Import the official 2027 player list to begin.</div></div><div style="text-align:right"><div class="small">Current bid</div><div class="price" id="currentBid">₹0.00 Cr</div><div class="small" id="bidderLabel">No bids yet</div></div></div>
+<div class="row" style="margin-top:16px"><button class="success" id="bidBtn" disabled>Place bid</button><div class="stat"><span>Next increment</span><b id="incrementLabel">—</b></div><div class="stat"><span>Countdown</span><b id="timer">—</b></div></div>
+<div class="row" id="hostControls" style="margin-top:12px"><button id="nextBtn" class="primary">Next player</button><button id="soldBtn" class="success">Sold to highest bidder</button><button id="unsoldBtn" class="danger">Mark unsold</button></div>
+<div class="small" style="margin-top:8px">Only the room creator can control the auction. The countdown is a visual bidding timer; the host confirms each sale.</div>
+</div>
+<div class="grid" style="grid-template-columns:1.2fr .8fr">
+<div class="card"><h2>Team purse & squad</h2><div id="teamDashboard"></div></div>
+<div class="card"><h2>Bid history</h2><div id="bidHistory" class="small muted">No bids yet.</div></div>
+</div>
+<div class="card"><div class="row"><h2 style="flex:2">Auction log</h2><button id="copyResults" class="ghost">Copy results</button></div><div id="auctionLog" class="small muted">No players sold yet.</div></div>
+<div class="card" id="importCard"><h2>Host tools: player list</h2><p class="muted small">Import a CSV with columns: name,country,role,basePriceLakh,set. The official 2027 shortlist has 282 players.</p><div class="row"><input type="file" id="csvFile" accept=".csv,text/csv"><button id="importBtn">Import player CSV</button></div><div class="small" id="poolStatus">No player pool loaded.</div></div>
+</section>
+</div><div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, get, set, update, onValue, runTransaction, push } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// 1) Paste your Firebase web config here. See README.
+const firebaseConfig = {
+  apiKey: "PASTE_API_KEY",
+  authDomain: "PASTE_PROJECT.firebaseapp.com",
+  databaseURL: "https://PASTE_PROJECT-default-rtdb.firebaseio.com",
+  projectId: "PASTE_PROJECT",
+  appId: "PASTE_APP_ID"
+};
+
+const teams = [
+ {id:"CSK",name:"Chennai Super Kings",purse:28.05,slots:6,overseasSlots:2},
+ {id:"DC",name:"Delhi Capitals",purse:39.50,slots:9,overseasSlots:4},
+ {id:"GT",name:"Gujarat Titans",purse:8.75,slots:3,overseasSlots:2},
+ {id:"KKR",name:"Kolkata Knight Riders",purse:41.65,slots:8,overseasSlots:3},
+ {id:"LSG",name:"Lucknow Super Giants",purse:47.45,slots:7,overseasSlots:3},
+ {id:"MI",name:"Mumbai Indians",purse:30.25,slots:9,overseasSlots:2},
+ {id:"PBKS",name:"Punjab Kings",purse:18.60,slots:6,overseasSlots:2},
+ {id:"RR",name:"Rajasthan Royals",purse:27.05,slots:6,overseasSlots:3},
+ {id:"RCB",name:"Royal Challengers Bengaluru",purse:14.15,slots:5,overseasSlots:1},
+ {id:"SRH",name:"Sunrisers Hyderabad",purse:40.15,slots:7,overseasSlots:3}
+];
+let app,auth,db,uid,roomCode,isHost=false,roomData=null,unsub=null,toastTimer;
+const $=id=>document.getElementById(id);
+const money=n=>"₹"+Number(n||0).toFixed(2)+" Cr";
+function toast(s){$("toast").textContent=s;$("toast").style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").style.display="none",2800)}
+function show(id){["setup","lobby","auction"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+function connect(){
+ if(firebaseConfig.apiKey.startsWith("PASTE")){toast("Add your Firebase config first — see README.");return false}
+ try{app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app)}catch(e){toast(e.message);return false}
+ return true;
+}
+async function signIn(){if(!connect())return false;try{const c=await signInAnonymously(auth);uid=c.user.uid;$("connection").textContent="Connected";$("connection").className="pill green";return true}catch(e){toast("Firebase sign-in failed: "+e.message);return false}}
+function code(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function roomRef(){return ref(db,"rooms/"+roomCode)}
+function defaultRoom(name){return {createdAt:Date.now(),hostUid:uid,hostName:name,phase:"lobby",members:{[uid]:{name,team:null,joinedAt:Date.now()}},teams:Object.fromEntries(teams.map(t=>[t.id,{...t,ownerUid:null,ownerName:null,purseLeft:t.purse,slotsLeft:t.slots,overseasLeft:t.overseasSlots,squad:[]} ])),pool:[],playerIndex:-1,current:null,bids:[],log:[],sold:0,unsold:0,timerEndsAt:null}}
+async function createRoom(){
+ const name=$("hostName").value.trim();if(!name)return toast("Enter your name.");if(!await signIn())return;
+ roomCode=code();isHost=true;const r=defaultRoom(name);
+ try{await set(roomRef(),r);enterRoom()}catch(e){toast(e.message)}
+}
+async function joinRoom(){
+ const name=$("joinName").value.trim(),c=$("joinCode").value.trim().toUpperCase();if(!name||!c)return toast("Enter your name and room code.");if(!await signIn())return;
+ roomCode=c;isHost=false;
+ try{const s=await get(roomRef());if(!s.exists())return toast("Room not found. Check the code.");const d=s.val();if(d.phase!=="lobby")return toast("This auction has already started.");await update(ref(db,`rooms/${c}/members/${uid}`),{name,team:null,joinedAt:Date.now()});enterRoom()}catch(e){toast(e.message)}
+}
+function enterRoom(){
+ $("roomCodeText").textContent=roomCode;$("roomBadge").textContent="ROOM "+roomCode;$("roomBadge").classList.remove("hidden");$("hostLabel").textContent=isHost?"You are the auctioneer / host.":"You are a participant.";
+ $("auctionRoom").textContent=roomCode;show("lobby");
+ if(unsub)unsub();unsub=onValue(roomRef(),s=>{if(!s.exists())return;roomData=s.val();render();});
+}
+function render(){
+ if(!roomData)return;
+ if(roomData.phase==="auction")show("auction");else show("lobby");
+ const members=Object.entries(roomData.members||{});$("playerCount").textContent=members.length+" / 10";
+ $("participants").innerHTML=members.map(([id,m])=>`<div class="team"><div><strong>${esc(m.name)}</strong><small>${m.team?esc(m.team):"Choosing a franchise…"}</small></div>${id===roomData.hostUid?'<span class="pill">HOST</span>':""}</div>`).join("");
+ $("teams").innerHTML=teams.map(t=>{const x=roomData.teams[t.id],busy=x.ownerUid&&x.ownerUid!==uid;const mine=x.ownerUid===uid;return `<div class="team ${x.ownerUid&&!mine?"taken":""}"><div><strong>${t.id} · ${t.name}</strong><small>${money(x.purseLeft)} · ${x.slotsLeft} slots left</small></div><button ${x.ownerUid?"disabled":""} data-team="${t.id}">${mine?"Selected":x.ownerUid?"Occupied":"Select"}</button></div>`}).join("");
+ document.querySelectorAll("[data-team]").forEach(b=>b.onclick=()=>selectTeam(b.dataset.team));
+ $("startBtn").disabled=!(isHost&&members.length===10&&members.every(([id,m])=>m.team));
+ $("startHint").textContent=members.length<10?"Waiting for "+(10-members.length)+" participant(s).":members.some(([id,m])=>!m.team)?"Every participant must select a franchise.":isHost?"All set. Start the auction!":"Waiting for the host to start.";
+ if(roomData.phase==="auction")renderAuction();
+}
+async function selectTeam(id){
+ if(roomData.members[uid]?.team)return toast("You have already selected a franchise.");
+ const t=roomData.teams[id];if(!t||t.ownerUid)return toast("This franchise has already been selected by another player.");
+ const updates={};updates[`teams/${id}/ownerUid`]=uid;updates[`teams/${id}/ownerName`]=roomData.members[uid].name;updates[`members/${uid}/team`]=id;
+ try{const result=await runTransaction(roomRef(),cur=>{if(!cur||cur.members[uid]?.team||cur.teams[id]?.ownerUid)return;cur.teams[id].ownerUid=uid;cur.teams[id].ownerName=cur.members[uid].name;cur.members[uid].team=id;return cur});if(!result.committed)toast("That franchise was just taken. Choose another.");}catch(e){toast(e.message)}
+}
+async function startAuction(){
+ if(!isHost)return;const m=Object.values(roomData.members||{});if(m.length!==10||m.some(x=>!x.team))return toast("Need 10 participants, each with a franchise.");
+ if(!roomData.pool?.length)return toast("Host must import the official player CSV first.");
+ await update(roomRef(),{phase:"auction",playerIndex:-1,current:null,bids:[],timerEndsAt:null});
+}
+function increment(lakh){if(lakh<100)return 5;if(lakh<200)return 10;if(lakh<500)return 20;if(lakh<1000)return 25;return 50}
+function renderAuction(){
+ const p=roomData.current,bids=roomData.bids||[];$("soldCount").textContent=roomData.sold||0;$("unsoldCount").textContent=roomData.unsold||0;
+ $("slotsLeft").textContent=Object.values(roomData.teams).reduce((a,t)=>a+t.slotsLeft,0);
+ $("currentPlayer").textContent=p?p.name:"Waiting for host…";$("playerMeta").textContent=p?`${p.country||"—"} · ${p.role||"Player"} · Base price ${money(p.basePriceLakh/100)}`:"Host: click Next player to begin.";
+ $("playerSet").textContent=p?(p.set||"AUCTION PLAYER"):"PLAYER UP FOR BIDDING";
+ const high=bids[bids.length-1];const bidLakh=high?.amountLakh??p?.basePriceLakh??0;
+ $("currentBid").textContent=money(bidLakh/100);$("bidderLabel").textContent=high?`Highest: ${roomData.members[high.uid]?.name||"Participant"} (${high.team})`:"No bids yet";
+ const inc=increment(bidLakh);$("incrementLabel").textContent="₹"+inc+" lakh";
+ $("bidBtn").disabled=!p||!roomData.members[uid]?.team||roomData.members[uid]?.team===high?.team||!canAffordNext(roomData.members[uid]?.team, bidLakh+inc);
+ $("hostControls").classList.toggle("hidden",!isHost);
+ $("bidHistory").innerHTML=bids.length?bids.slice().reverse().map(b=>`<div>${esc(roomData.members[b.uid]?.name||"") } · ${b.team} — ${money(b.amountLakh/100)}</div>`).join(""):"No bids yet.";
+ $("teamDashboard").innerHTML=teams.map(t=>{const x=roomData.teams[t.id];return `<div class="team" style="margin-bottom:7px"><div><strong>${t.id} · ${esc(x.ownerName||"Unclaimed")}</strong><small>${x.slotsLeft} slots · ${x.overseasLeft} overseas</small></div><b style="color:var(--gold)">${money(x.purseLeft)}</b></div>`}).join("");
+ $("auctionLog").innerHTML=(roomData.log||[]).slice().reverse().map(x=>`<div style="padding:5px 0;border-bottom:1px solid var(--line)">${esc(x.player)} — <b>${x.team?esc(x.team):"UNSOLD"}</b> ${x.price?money(x.price/100):""}</div>`).join("")||"No players sold yet.";
+ $("timer").textContent=roomData.timerEndsAt?Math.max(0,Math.ceil((roomData.timerEndsAt-Date.now())/1000))+"s":"—";
+}
+function canAffordNext(teamId,amount){if(!teamId)return false;const t=roomData.teams[teamId];return t&&t.purseLeft*100>=amount&&t.slotsLeft>0}
+async function placeBid(){
+ const team=roomData.members[uid]?.team;if(!team)return;const bids=roomData.bids||[],last=bids[bids.length-1],base=last?.amountLakh??roomData.current?.basePriceLakh??0,amount=base+increment(base);
+ const r=await runTransaction(roomRef(),cur=>{if(!cur||cur.phase!=="auction"||!cur.current)return;const arr=cur.bids||[],top=arr[arr.length-1],v=(top?.amountLakh??cur.current.basePriceLakh)+increment(top?.amountLakh??cur.current.basePriceLakh);if(cur.members[uid]?.team===top?.team||!cur.teams[team]||cur.teams[team].purseLeft*100<v||cur.teams[team].slotsLeft<=0)return;cur.bids=[...arr,{uid,team,amountLakh:v,at:Date.now()}];cur.timerEndsAt=Date.now()+15000;return cur});
+ if(!r.committed)toast("Bid not accepted — another bid may have arrived or your purse/slots are insufficient.");
+}
+async function nextPlayer(){
+ if(!isHost)return;const idx=(roomData.playerIndex??-1)+1;if(idx>=roomData.pool.length)return toast("Player pool complete.");
+ await update(roomRef(),{playerIndex:idx,current:roomData.pool[idx],bids:[],timerEndsAt:Date.now()+15000});
+}
+async function closePlayer(sold){
+ if(!isHost||!roomData.current)return;const bids=roomData.bids||[],high=bids[bids.length-1],updates={};
+ if(sold&&!high)return toast("No bids. Mark the player unsold instead.");
+ const cur=roomData.current;
+ if(sold){
+  const t=roomData.teams[high.team],overseas=cur.country&&cur.country.toLowerCase()!=="india";
+  if(!t||t.purseLeft<high.amountLakh/100||t.slotsLeft<=0||(overseas&&t.overseasLeft<=0))return toast("Winning team cannot complete this purchase due to purse or squad limits.");
+  const squad=[...(t.squad||[]),{name:cur.name,priceLakh:high.amountLakh,country:cur.country,role:cur.role}];
+  updates[`teams/${high.team}/purseLeft`]=+(t.purseLeft-high.amountLakh/100).toFixed(2);
+  updates[`teams/${high.team}/slotsLeft`]=t.slotsLeft-1;
+  updates[`teams/${high.team}/overseasLeft`]=t.overseasLeft-(overseas?1:0);
+  updates[`teams/${high.team}/squad`]=squad;
+  updates.sold=(roomData.sold||0)+1;
+ }else updates.unsold=(roomData.unsold||0)+1;
+ updates.log=[...(roomData.log||[]),{player:cur.name,team:sold?high.team:null,price:sold?high.amountLakh:null}];
+ updates.current=null;updates.bids=[];updates.timerEndsAt=null;
+ await update(roomRef(),updates);
+}
+async function importCSV(){
+ if(!isHost)return;const f=$("csvFile").files[0];if(!f)return toast("Choose a CSV file.");
+ const txt=await f.text(),rows=txt.split(/\r?\n/).filter(Boolean),head=rows.shift().split(",").map(x=>x.trim().toLowerCase());
+ const col=k=>head.indexOf(k);
+ if(col("name")<0||col("basepricelakh")<0)return toast("CSV needs name and basePriceLakh columns.");
+ const parse=line=>{const a=line.split(",");return {name:a[col("name")]?.trim(),country:a[col("country")]?.trim()||"India",role:a[col("role")]?.trim()||"Player",basePriceLakh:Number(a[col("basepricelakh")]),set:a[col("set")]?.trim()||"Auction"}};const pool=rows.map(parse).filter(p=>p.name&&Number.isFinite(p.basePriceLakh)&&p.basePriceLakh>0);
+ if(!pool.length)return toast("No valid player rows found.");await update(roomRef(),{pool});$("poolStatus").textContent=pool.length+" players imported.";toast(pool.length+" players imported.");
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("createBtn").onclick=createRoom;$("joinBtn").onclick=joinRoom;$("startBtn").onclick=startAuction;$("bidBtn").onclick=placeBid;$("nextBtn").onclick=nextPlayer;$("soldBtn").onclick=()=>closePlayer(true);$("unsoldBtn").onclick=()=>closePlayer(false);$("importBtn").onclick=importCSV;
+$("copyInvite").onclick=async()=>{const u=location.href.split("?")[0]+"?room="+roomCode;await navigator.clipboard.writeText(u);toast("Invitation link copied.");};
+$("copyResults").onclick=async()=>{const lines=(roomData.log||[]).map(x=>`${x.player},${x.team||"Unsold"},${x.price?money(x.price/100):""}`).join("\n");await navigator.clipboard.writeText("Player,Team,Price\n"+lines);toast("Auction results copied.");};
+const params=new URLSearchParams(location.search);if(params.get("room"))$("joinCode").value=params.get("room").toUpperCase();
+setInterval(()=>{if(roomData?.phase==="auction"&&roomData.timerEndsAt){const left=Math.max(0,Math.ceil((roomData.timerEndsAt-Date.now())/1000));$("timer").textContent=left+"s";}},500);
+</script></body></html>
